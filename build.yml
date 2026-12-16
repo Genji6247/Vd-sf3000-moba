@@ -1,0 +1,38 @@
+name: Build GBA ROM
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: apt-get update && apt-get install -y python3 python-is-python3 git
+
+      - name: Get Butano
+        run: git clone --depth 1 https://github.com/GValiente/butano.git /butano
+
+      - name: Copy project into Butano template
+        run: |
+          rm -rf /butano/template/src /butano/template/graphics /butano/template/audio /butano/template/dmg_audio
+          mkdir -p /butano/template/src /butano/template/graphics
+          cp *.cpp *.h /butano/template/src/
+          cp *.bmp *.json /butano/template/graphics/
+
+      - name: Build
+        run: make -j2
+        working-directory: /butano/template
+
+      - name: Collect ROM
+        run: cp /butano/template/*.gba "$GITHUB_WORKSPACE/game.gba"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-gba
+          path: game.gba
